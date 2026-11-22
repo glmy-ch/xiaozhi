@@ -1,0 +1,19 @@
+#pragma once
+#include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/event_groups.h"
+#include "esp_system.h"
+#include "esp_wifi.h"
+#include "esp_event.h"
+#include "esp_log.h"
+#include "nvs_flash.h"
+#include <stdint.h>
+#include "lwip/err.h"
+#include "lwip/sys.h"
+#include <wifi_provisioning/manager.h>
+#include <wifi_provisioning/scheme_ble.h>
+#include "qrcode.h"
+void xiaozhi_wifi_init(void);
+bool xiaozhi_wifi_wait_connected(uint32_t timeout_ms);
+void xioazhi_wifi_reset(void);
