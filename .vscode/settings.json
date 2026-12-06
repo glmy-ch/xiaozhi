@@ -16,5 +16,9 @@
     "--compile-commands-dir=d:\\xuexi\\xiangmu\\xiaozhi\\build"
   ],
   "idf.flashType": "UART",
-  "idf.portWin": "COM10"
+  "idf.portWin": "COM10",
+  "C_Cpp.files.exclude": {
+    "**/managed_components/**/test_apps/**": true,
+    "**/build/**": true
+  }
 }

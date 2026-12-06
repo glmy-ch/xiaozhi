@@ -1,11 +1,13 @@
 #include "internet/xiaozhi_wifi.h"
+#include "esp_heap_caps.h"
 static EventGroupHandle_t s_wifi_event_group;
 #define TAG "wifi station"
 #define WIFI_CONNECTED_BIT BIT0
 #define PROV_QR_VERSION "v1"
 #define QRCODE_BASE_URL "https://espressif.github.io/esp-jumpstart/qrcode.html"
 static int retries;
-
+// 是否配过网
+bool provisioned = false;
 // 初始化WIFI_NVC
 void xiaozhi_wifi_NVC_init(void)
 {
@@ -46,8 +48,10 @@ static void wifi_prov_print_qr(const char *name, const char *username, const cha
                  PROV_QR_VERSION, name, transport);
     }
     ESP_LOGI(TAG, "Scan this QR code from the provisioning application for Provisioning.");
-    esp_qrcode_config_t cfg = ESP_QRCODE_CONFIG_DEFAULT();
-    esp_qrcode_generate(&cfg, payload);
+    // esp_qrcode_config_t cfg = ESP_QRCODE_CONFIG_DEFAULT();
+    // esp_qrcode_generate(&cfg, payload);
+    // 使用LVGL显示二维码
+    xiaozhi_display_wifi_qrcode(payload, strlen(payload));
     ESP_LOGI(TAG, "If QR code is not visible, copy paste the below URL in a browser.\n%s?data=%s", QRCODE_BASE_URL, payload);
 }
 
@@ -87,6 +91,45 @@ static void event_handler(void *arg, esp_event_base_t event_base,
             ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
             ESP_LOGI(TAG, "got ip:" IPSTR, IP2STR(&event->ip_info.ip));
             ESP_LOGI(TAG, "woc! 成功连接上WIFI了\n");
+
+            /* 打印网关与 DNS：HTTPS 的第一步是域名解析，
+               DHCP 没下发 DNS 时会直接报 "getaddrinfo() returns ..."，连接根本发不出去 */
+            ESP_LOGI(TAG, "netmask:" IPSTR " gw:" IPSTR,
+                     IP2STR(&event->ip_info.netmask), IP2STR(&event->ip_info.gw));
+
+            esp_netif_t *netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+            if (netif != NULL)
+            {
+                esp_netif_dns_info_t dns = {0};
+                if (esp_netif_get_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns) == ESP_OK)
+                {
+                    ESP_LOGI(TAG, "DNS: " IPSTR, IP2STR(&dns.ip.u_addr.ip4));
+                }
+
+                /* 主 DNS 为空：直接顶上 */
+                if (dns.ip.u_addr.ip4.addr == 0)
+                {
+                    esp_netif_dns_info_t main_dns = {0};
+                    main_dns.ip.type = ESP_IPADDR_TYPE_V4;
+                    main_dns.ip.u_addr.ip4.addr = ESP_IP4TOADDR(223, 5, 5, 5);
+                    esp_netif_set_dns_info(netif, ESP_NETIF_DNS_MAIN, &main_dns);
+                    ESP_LOGW(TAG, "DHCP 未下发 DNS，主 DNS 已设为 223.5.5.5");
+                }
+
+                /* 无论主 DNS 是什么都挂一个公共 DNS 备用：
+                   Windows 移动热点(ICS) 与部分公共 WiFi 的主 DNS 常常不转发查询，
+                   表现为 getaddrinfo 返回空，但网关明明是通的 */
+                esp_netif_dns_info_t backup_dns = {0};
+                backup_dns.ip.type = ESP_IPADDR_TYPE_V4;
+                backup_dns.ip.u_addr.ip4.addr = ESP_IP4TOADDR(223, 5, 5, 5);
+                if (esp_netif_set_dns_info(netif, ESP_NETIF_DNS_BACKUP, &backup_dns) == ESP_OK)
+                {
+                    ESP_LOGI(TAG, "备用 DNS: 223.5.5.5");
+                }
+            }
+
+            // 联网成功：清掉配网二维码（IP 已在上面日志里打印）
+            xiaozhi_display_wifi_qrcode_clear();
         }
     }
     if (event_base == WIFI_PROV_EVENT)
@@ -129,6 +172,8 @@ static void event_handler(void *arg, esp_event_base_t event_base,
         case WIFI_PROV_END:
             /* De-initialize manager once provisioning is finished */
             wifi_prov_mgr_deinit();
+            // 配网结束：二维码已经没用了，清掉
+            xiaozhi_display_wifi_qrcode_clear();
             break;
         default:
             break;
@@ -220,7 +265,7 @@ void xiaozhi_wifi_init(void)
     // 初始化wifi provisioning
     ESP_ERROR_CHECK(wifi_prov_mgr_init(config));
     // 布尔值,用来判断有没有配置过网
-    bool provisioned = false;
+    provisioned = false;
     // 判断是否配置过网
     ESP_ERROR_CHECK(wifi_prov_mgr_is_provisioned(&provisioned));
     // 如果没有配置过网
@@ -261,8 +306,20 @@ void xiaozhi_wifi_init(void)
         // 设置UUID
         wifi_prov_scheme_ble_set_service_uuid(custom_service_uuid);
         wifi_prov_mgr_endpoint_create("custom-data");
+
+        // 配网启动前先看一下内部 RAM 还剩多少（FreeRTOS/蓝牙/Wi-Fi 只能用内部 RAM）
+        ESP_LOGI(TAG, "[heap] before prov start: free=%u internal=%u dma=%u",
+                 (unsigned)esp_get_free_heap_size(),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA));
+
         ESP_ERROR_CHECK(wifi_prov_mgr_start_provisioning(security, (const void *)sec_params, service_name,
                                                          service_key));
+
+        ESP_LOGI(TAG, "[heap] after prov start: free=%u internal=%u dma=%u",
+                 (unsigned)esp_get_free_heap_size(),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA));
 
         wifi_prov_print_qr(service_name, username, pop, "ble");
     }

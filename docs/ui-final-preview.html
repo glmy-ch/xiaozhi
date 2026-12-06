@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小智 · 效果图（B 配色 × A 构图）</title>
+<style>
+:root{
+  --bg:#0D1015; --panel:#151A21; --line:#252C37; --txt:#E6EDF3; --sub:#8B949E;
+  --cream:#F3ECE2; --card:#FFFDF9; --ink:#2E2A26; --sub2:#9A8C7C; --hint:#B8A998;
+  --terra:#E0714B; --amber:#F2A65A; --gold:#E8A33D; --peach:#F7C59F;
+  --zoom:1.25;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:36px 28px 80px;line-height:1.6}
+.wrap{max-width:1440px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:32px}
+h1{font-size:26px;letter-spacing:.5px}
+header p{color:var(--sub);font-size:14px;margin-top:8px;max-width:980px}
+.toolbar{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.toolbar span{font-size:13px;color:var(--sub)}
+.toolbar button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+.toolbar button.on{border-color:#E0714B;color:#F2A65A}
+
+/* 屏幕外框 */
+.screens{display:flex;flex-wrap:wrap;gap:26px;margin-bottom:44px}
+.device{zoom:var(--zoom)}
+.bezel{width:264px;height:344px;border-radius:26px;background:#08090B;border:1px solid #2B313B;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.screen{width:240px;height:320px;border-radius:14px;overflow:hidden;position:relative}
+.cap{display:block;text-align:center;margin-top:11px;font-size:13px;color:var(--sub)}
+
+/* ============ 混合方案：暖纸配色 × 光环构图 ============ */
+.w{
+  background:
+    radial-gradient(90% 60% at 50% 30%,rgba(255,214,186,.55) 0%,rgba(255,214,186,0) 62%),
+    linear-gradient(180deg,#F7F1E8 0%,#F1E8DB 100%);
+  color:var(--ink);
+}
+/* 顶部状态胶囊 */
+.w .top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center}
+.w .pill{display:flex;align-items:center;gap:6px;height:22px;padding:0 11px;border-radius:11px;
+  background:var(--card);box-shadow:0 2px 8px rgba(120,90,50,.14);font-size:11px;color:#8A7B6B}
+.w .dot{width:7px;height:7px;border-radius:50%;background:var(--terra);box-shadow:0 0 0 3px rgba(224,113,75,.18)}
+.w .ico{font-size:10px;color:#B3A595;letter-spacing:.5px}
+
+/* 光环 */
+.w .halo{position:absolute;left:50%;top:62px;width:120px;height:120px;margin-left:-60px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--terra),var(--amber),var(--peach),var(--amber),var(--terra));
+  padding:3px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 30px rgba(224,113,75,.28),0 8px 20px rgba(120,90,50,.16);
+  animation:spin 10s linear infinite}
+.w .halo-in{width:100%;height:100%;border-radius:50%;
+  background:radial-gradient(circle at 50% 32%,#FFFAF4,#FFE7D4);
+  display:flex;align-items:center;justify-content:center;font-size:54px;line-height:1;
+  animation:spin 10s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.w .ripple{position:absolute;left:50%;top:62px;width:120px;height:120px;margin-left:-60px;border-radius:50%;
+  border:1px solid rgba(224,113,75,.34);animation:rip 2.8s ease-out infinite}
+.w .ripple.r2{animation-delay:1.4s}
+@keyframes rip{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.62);opacity:0}}
+
+/* 文案 */
+.w .txt{position:absolute;left:18px;right:18px;top:194px;text-align:center}
+.w .title{font-size:16px;font-weight:600;color:var(--ink);line-height:1.45}
+.w .sub{margin-top:8px;font-size:12px;color:var(--sub2);line-height:1.5}
+
+/* 声波 */
+.w .wave{position:absolute;left:0;right:0;bottom:30px;height:22px;display:flex;align-items:center;justify-content:center;gap:4px}
+.w .wave i{width:3px;border-radius:2px;background:var(--terra);opacity:.4;height:5px}
+.w .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:11px;color:var(--hint)}
+
+/* 聆听：环更浓、涟漪更快、声波跳动 */
+.w.listen .halo{background:conic-gradient(from 200deg,#D9532F,#E0714B,#F2A65A,#E0714B,#D9532F);
+  box-shadow:0 0 40px rgba(217,83,47,.42),0 8px 20px rgba(120,90,50,.18)}
+.w.listen .ripple{border-color:rgba(217,83,47,.45);animation-duration:1.6s}
+.w.listen .ripple.r2{animation-delay:.8s}
+.w.listen .wave i{animation:wv .9s ease-in-out infinite alternate;opacity:.95}
+.w.listen .dot{animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+@keyframes wv{from{height:4px}to{height:20px}}
+
+/* 回答：环转琥珀金 */
+.w.talk .halo{background:conic-gradient(from 200deg,var(--gold),var(--amber),#FBE0B8,var(--amber),var(--gold));
+  box-shadow:0 0 40px rgba(232,163,61,.42),0 8px 20px rgba(120,90,50,.18)}
+.w.talk .ripple{border-color:rgba(232,163,61,.42)}
+.w.talk .wave i{animation:wv 1.2s ease-in-out infinite alternate;opacity:.9;background:var(--gold)}
+
+/* 二维码卡片 */
+.w .qr{position:absolute;left:50%;top:56px;margin-left:-72px;width:144px;height:144px;background:#fff;border-radius:18px;padding:11px;
+  box-shadow:0 10px 28px rgba(120,90,50,.18)}
+.qr{display:grid;grid-template-columns:repeat(21,1fr);grid-template-rows:repeat(21,1fr)}
+.qr i{background:transparent}
+.qr i.on{background:#2E2A26}
+
+/* 说明区 */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:26px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.box h3{font-size:15px;margin-bottom:12px;color:#C9D3DF}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:74px}
+.sw i{display:block;height:46px;border-radius:10px;border:1px solid rgba(255,255,255,.08)}
+.sw b{display:block;font-size:11px;color:#C9D3DF;margin-top:6px;font-weight:500}
+.sw span{display:block;font-size:10px;color:#6E7A88}
+.box ul{list-style:none;font-size:13px;color:#AEB9C6}
+.box li{padding:4px 0 4px 16px;position:relative}
+.box li::before{content:"";position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:#E0714B}
+.ringlegend{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+.ringlegend div{display:flex;align-items:center;gap:8px;font-size:13px;color:#AEB9C6}
+.ringlegend i{width:22px;height:22px;border-radius:50%;display:block}
+.note{color:var(--sub);font-size:13px;max-width:1000px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>小智 · 效果图：B 暖纸配色 × A 光环构图</h1>
+  <p>取 A 的骨架（顶部状态胶囊 → 居中发光环 + 涟漪 → 主/副文案 → 声波 → 底部提示），换上 B 的暖色调色板。屏幕仍是 240×320，字体仍只用项目已有的 14px 普黑全字库与 64px emoji，未引入任何新资源。配色语义保持一致：环的颜色就是状态。</p>
+  <div class="toolbar">
+    <span>缩放预览</span>
+    <button data-z="1">100%</button>
+    <button class="on" data-z="1.25">125%</button>
+    <button data-z="1.5">150%</button>
+    <button data-z="2">200%</button>
+  </div>
+</header>
+
+<div class="screens" id="screens"></div>
+
+<div class="grid">
+  <div class="box">
+    <h3>调色板</h3>
+    <div class="swatches">
+      <div class="sw"><i style="background:#F3ECE2"></i><b>暖米底</b><span>#F3ECE2</span></div>
+      <div class="sw"><i style="background:#FFFDF9"></i><b>卡片白</b><span>#FFFDF9</span></div>
+      <div class="sw"><i style="background:#E0714B"></i><b>陶土橙</b><span>#E0714B</span></div>
+      <div class="sw"><i style="background:#F2A65A"></i><b>琥珀</b><span>#F2A65A</span></div>
+      <div class="sw"><i style="background:#E8A33D"></i><b>金</b><span>#E8A33D</span></div>
+      <div class="sw"><i style="background:#2E2A26"></i><b>墨棕</b><span>#2E2A26</span></div>
+      <div class="sw"><i style="background:#9A8C7C"></i><b>副文案</b><span>#9A8C7C</span></div>
+      <div class="sw"><i style="background:#B8A998"></i><b>提示</b><span>#B8A998</span></div>
+    </div>
+  </div>
+  <div class="box">
+    <h3>环色即状态</h3>
+    <div class="ringlegend">
+      <div><i style="background:conic-gradient(from 200deg,#E0714B,#F2A65A,#F7C59F,#F2A65A,#E0714B)"></i>待机 · 陶土橙</div>
+      <div><i style="background:conic-gradient(from 200deg,#D9532F,#E0714B,#F2A65A,#E0714B,#D9532F)"></i>聆听 · 浓橙（涟漪加快、状态点闪烁）</div>
+      <div><i style="background:conic-gradient(from 200deg,#E8A33D,#F2A65A,#FBE0B8,#F2A65A,#E8A33D)"></i>回答 · 琥珀金</div>
+    </div>
+    <ul style="margin-top:12px">
+      <li>相比 A 的深色版，浅底让 14px 普黑的可读性更好</li>
+      <li>环内底盘用 #FFFAF4 → #FFE7D4 径向渐变，表情更"贴脸"</li>
+      <li>暖米底上大面积刷白，SPI 屏功耗略高于深色方案</li>
+    </ul>
+  </div>
+</div>
+<p class="note">说明：这是纯效果图，<code>main/display/xiaozhi_display.c</code> 及任何项目代码都未改动。确认后我再落地实现。</p>
+</div>
+
+<script>
+const QR=(()=>{const n=21;let s='';
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  const inF=(i<7&&j<7)||(i<7&&j>=n-7)||(i>=n-7&&j<7);let on;
+  if(inF){const r=i<7?i:i-(n-7),c=j<7?j:j-(n-7);
+   on=(r===0||r===6||c===0||c===6)||(r>=2&&r<=4&&c>=2&&c<=4);}
+  else on=((i*37+j*17+(i*j)%7)%3===0);
+  s+='<i class="'+(on?'on':'')+'"></i>';}
+ return '<div class="qr">'+s+'</div>';})();
+
+function bars(n){let s='<div class="wave">';
+ for(let i=0;i<n;i++)s+='<i style="animation-delay:'+(i*0.13).toFixed(2)+'s"></i>';
+ return s+'</div>';}
+
+const ring=(face)=>'<div class="ripple"></div><div class="ripple r2"></div>'
+  +'<div class="halo"><div class="halo-in">'+face+'</div></div>';
+
+const STATES=[
+ {k:'idle',cap:'① 待机 · 已连接',cls:'w idle',
+  html:'<div class="top"><div class="pill"><span class="dot"></span>已连接</div><div class="ico">14:30</div></div>'
+   +ring('🙂')
+   +'<div class="txt"><div class="title">下午好，小李</div><div class="sub">说「你好小智」唤醒我</div></div>'
+   +bars(12)+'<div class="hint">长按背键重新配网</div>'},
+ {k:'listen',cap:'② 聆听中',cls:'w listen',
+  html:'<div class="top"><div class="pill"><span class="dot"></span>聆听中</div><div class="ico">14:30</div></div>'
+   +ring('😮')
+   +'<div class="txt"><div class="title">我在听…</div><div class="sub">说完停顿一下就结束</div></div>'
+   +bars(12)+'<div class="hint">轻按正面键可打断</div>'},
+ {k:'talk',cap:'③ 对话中（STT/TTS + 表情）',cls:'w talk',
+  html:'<div class="top"><div class="pill"><span class="dot"></span>回答中</div><div class="ico">14:30</div></div>'
+   +ring('😄')
+   +'<div class="txt"><div class="title">天气不错，适合出门走走～</div><div class="sub">小智 · 正在说话</div></div>'
+   +bars(12)+'<div class="hint">轻按正面键可打断</div>'},
+ {k:'setup',cap:'④ 配网二维码',cls:'w setup',
+  html:'<div class="top"><div class="pill"><span class="dot"></span>配网模式</div><div class="ico">AP</div></div>'
+   +QR
+   +'<div class="txt" style="top:212px"><div class="title">扫码连接 WiFi</div><div class="sub">手机连上热点后<br>用浏览器扫描二维码</div></div>'
+   +'<div class="hint">长按背键可重新配网</div>'}
+];
+
+document.getElementById('screens').innerHTML=STATES.map(s=>
+ '<div class="device"><div class="bezel"><div class="screen '+s.cls+'">'+s.html+'</div></div>'
+ +'<span class="cap">'+s.cap+'</span></div>').join('');
+
+document.querySelectorAll('.toolbar button').forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll('.toolbar button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.documentElement.style.setProperty('--zoom',b.dataset.z);
+ };
+});
+</script>
+</body>
+</html>

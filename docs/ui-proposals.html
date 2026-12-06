@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小智 · GUI 设计方案（240×320 / LVGL）</title>
+<style>
+:root{
+  --bg:#0D1015; --panel:#151A21; --line:#252C37; --txt:#E6EDF3; --sub:#8B949E; --acc:#5EEAD4;
+  --zoom:1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:36px 28px 90px;line-height:1.6}
+.wrap{max-width:1400px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:34px}
+h1{font-size:26px;letter-spacing:.5px}
+header p{color:var(--sub);font-size:14px;margin-top:8px;max-width:900px}
+.toolbar{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.toolbar span{font-size:13px;color:var(--sub)}
+.toolbar button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+.toolbar button.on{border-color:var(--acc);color:var(--acc)}
+.spec{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.spec b{font-weight:500;font-size:12px;color:#B9C4D0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+
+.scheme{margin-bottom:56px}
+.scheme-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.scheme-head h2{font-size:20px}
+.scheme-head .key{font-size:12px;color:#0D1015;background:var(--acc);border-radius:6px;padding:2px 9px;font-weight:600;letter-spacing:1px}
+.scheme-desc{color:var(--sub);font-size:14px;max-width:1000px;margin-bottom:16px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tags i{font-style:normal;font-size:12px;color:#B9C4D0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+.tags i.warn{color:#F0B72F;border-color:#4a3d1c;background:#221c0e}
+
+.screens{display:flex;flex-wrap:wrap;gap:26px}
+.device{zoom:var(--zoom)}
+.bezel{width:264px;height:344px;border-radius:26px;background:#08090B;border:1px solid #2B313B;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.screen{width:240px;height:320px;border-radius:14px;overflow:hidden;position:relative}
+.cap{display:block;text-align:center;margin-top:11px;font-size:13px;color:var(--sub)}
+.cap em{font-style:normal;color:#6E7A88}
+
+/* ================= A · 光环 Halo ================= */
+.a{background:radial-gradient(120% 90% at 50% 36%,#132650 0%,#0A1226 46%,#05080F 100%);color:#E8F0FF}
+.a .top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center}
+.a .pill{display:flex;align-items:center;gap:6px;height:22px;padding:0 10px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:11px;color:#A9BCDD}
+.a .dot{width:6px;height:6px;border-radius:50%;background:#5EEAD4;box-shadow:0 0 8px #5EEAD4}
+.a .ico{font-size:10px;color:#7E93B8;letter-spacing:1px}
+.a .halo{position:absolute;left:50%;top:62px;width:120px;height:120px;margin-left:-60px;border-radius:50%;
+  background:conic-gradient(from 180deg,#5EEAD4,#818CF8,#C084FC,#5EEAD4);padding:3px;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 0 34px rgba(94,234,212,.32);animation:spin 9s linear infinite}
+.a .halo-in{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 35%,#17274F,#0A1122);display:flex;align-items:center;justify-content:center;font-size:56px;line-height:1;animation:spin 9s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.a .ripple{position:absolute;left:50%;top:62px;width:120px;height:120px;margin-left:-60px;border-radius:50%;border:1px solid rgba(94,234,212,.45);animation:rip 2.6s ease-out infinite}
+.a .ripple.r2{animation-delay:1.3s}
+@keyframes rip{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.65);opacity:0}}
+.a .txt{position:absolute;left:18px;right:18px;top:194px;text-align:center}
+.a .title{font-size:16px;color:#EAF2FF;line-height:1.45}
+.a .sub{margin-top:8px;font-size:12px;color:#7E93B8;line-height:1.5}
+.a .wave{position:absolute;left:0;right:0;bottom:30px;height:22px;display:flex;align-items:center;justify-content:center;gap:4px}
+.a .wave i{width:3px;border-radius:2px;background:#5EEAD4;opacity:.55;height:5px}
+.a .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:11px;color:#55688A}
+.a.listen .halo{background:conic-gradient(from 180deg,#5EEAD4,#38BDF8,#5EEAD4);box-shadow:0 0 44px rgba(56,189,248,.5)}
+.a.listen .wave i{animation:wv .9s ease-in-out infinite alternate;opacity:.95}
+.a.talk .halo{background:conic-gradient(from 180deg,#C084FC,#F472B6,#C084FC);box-shadow:0 0 44px rgba(192,132,252,.5)}
+.a.talk .wave i{animation:wv 1.2s ease-in-out infinite alternate;opacity:.9;background:#C084FC}
+@keyframes wv{from{height:4px}to{height:20px}}
+.a .qr{position:absolute;left:50%;top:56px;margin-left:-72px;width:144px;height:144px;background:#fff;border-radius:12px;padding:10px}
+
+/* ================= B · 暖纸 Warm Paper ================= */
+.b{background:#F3ECE2;color:#2E2A26}
+.b .top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+.b .pill{height:24px;padding:0 12px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(120,90,50,.12);font-size:11px;color:#8A7B6B;display:flex;align-items:center;gap:6px}
+.b .dot{width:7px;height:7px;border-radius:50%;background:#E0714B}
+.b .ico{font-size:10px;color:#B3A595}
+.b .card{position:absolute;left:20px;right:20px;top:50px;bottom:54px;border-radius:24px;background:#FFFDF9;box-shadow:0 10px 30px rgba(120,90,50,.14);display:flex;flex-direction:column;align-items:center;padding:18px 16px}
+.b .face{width:96px;height:96px;border-radius:50%;background:linear-gradient(180deg,#FFE9D8,#FFD6BA);display:flex;align-items:center;justify-content:center;font-size:48px}
+.b .title{margin-top:14px;font-size:16px;font-weight:600;color:#2E2A26;text-align:center;line-height:1.45}
+.b .sub{margin-top:8px;font-size:12px;color:#9A8C7C;text-align:center;line-height:1.5}
+.b .btn{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;height:26px;padding:0 16px;border-radius:13px;background:#E0714B;color:#fff;font-size:11px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(224,113,75,.35)}
+.b.listen .btn{background:#2E2A26}
+.b.listen .face{animation:pulse 1.2s ease-in-out infinite}
+.b.talk .btn{background:#C9B9A6;box-shadow:none}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.b .qr{position:absolute;left:50%;top:60px;margin-left:-70px;width:140px;height:140px;background:#fff;border-radius:16px;padding:10px;box-shadow:0 8px 24px rgba(120,90,50,.16)}
+
+/* ================= C · 霓虹 Neon Terminal ================= */
+.c{background:#06060B;color:#D7F9FF;font-family:Consolas,"SF Mono","Courier New",monospace}
+.c::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(34,211,238,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.07) 1px,transparent 1px);background-size:20px 20px}
+.c .top{position:absolute;top:11px;left:12px;right:12px;display:flex;justify-content:space-between;font-size:10px;color:#22D3EE;letter-spacing:1px}
+.c .box{position:absolute;left:50%;top:60px;width:140px;height:140px;margin-left:-70px}
+.c .box b{position:absolute;width:18px;height:18px;border:2px solid #22D3EE}
+.c .box b.tl{top:0;left:0;border-right:0;border-bottom:0}
+.c .box b.tr{top:0;right:0;border-left:0;border-bottom:0}
+.c .box b.bl{bottom:0;left:0;border-right:0;border-top:0}
+.c .box b.br{bottom:0;right:0;border-left:0;border-top:0}
+.c .face{position:absolute;inset:14px;display:flex;align-items:center;justify-content:center;font-size:56px;filter:drop-shadow(0 0 14px rgba(34,211,238,.75))}
+.c .tag{position:absolute;left:16px;top:212px;font-size:10px;color:#F472B6;letter-spacing:2px}
+.c .msg{position:absolute;left:16px;right:16px;top:228px;border-left:2px solid #F472B6;padding:1px 0 1px 10px;font-size:13px;line-height:1.5;color:#E9FBFF;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.c .wave{position:absolute;left:16px;right:16px;bottom:30px;height:22px;display:flex;align-items:flex-end;gap:3px}
+.c .wave i{flex:1;background:linear-gradient(180deg,#22D3EE,#0E7490);border-radius:1px;height:3px}
+.c .hint{position:absolute;left:16px;right:16px;bottom:11px;font-size:10px;color:#3E8E9B;letter-spacing:1px}
+.c.listen .wave i{animation:wv .7s ease-in-out infinite alternate}
+.c.talk .wave i{animation:wv 1s ease-in-out infinite alternate;background:linear-gradient(180deg,#F472B6,#9D174D)}
+.c .qr{position:absolute;left:50%;top:64px;margin-left:-72px;width:144px;height:144px;background:#fff;padding:10px}
+
+/* ================= D · 极简黑白 Swiss Mono ================= */
+.d{background:#F7F7F5;color:#0B0B0C;font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+.d .top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:#8A8A8A}
+.d .rule{position:absolute;left:14px;right:14px;top:30px;height:2px;background:#0B0B0C}
+.d .big{position:absolute;left:14px;right:14px;top:48px;font-size:28px;font-weight:700;line-height:1.2;letter-spacing:-.5px}
+.d .red{color:#FF3B30}
+.d .face{position:absolute;left:14px;top:168px;width:60px;height:60px;border-radius:50%;background:#0B0B0C;display:flex;align-items:center;justify-content:center;font-size:32px}
+.d .sub{position:absolute;left:84px;right:14px;top:172px;font-size:12px;line-height:1.55;color:#4A4A4A}
+.d .meta{position:absolute;left:14px;right:14px;bottom:12px;font-size:10px;color:#8A8A8A;display:flex;justify-content:space-between;border-top:1px solid #D9D9D6;padding-top:8px;letter-spacing:1px}
+.d.listen .big{color:#0B0B0C}
+.d .qr{position:absolute;left:14px;top:164px;width:92px;height:92px;background:#fff;border:1px solid #0B0B0C;padding:6px}
+
+/* ================= E · 像素复古 Pixel Retro ================= */
+.e{background:#0F380F;color:#9BBC0F;font-family:Consolas,"Courier New",monospace}
+.e .top{position:absolute;top:11px;left:12px;right:12px;display:flex;justify-content:space-between;font-size:10px;letter-spacing:1px}
+.e .frame{position:absolute;left:44px;top:44px;width:152px;height:152px;border:2px solid #306230}
+.e .px{position:absolute;left:56px;top:56px;width:128px;height:128px;display:grid;grid-template-columns:repeat(8,16px);grid-template-rows:repeat(8,16px)}
+.e .px i{width:16px;height:16px}
+.e .px i.on{background:#9BBC0F}
+.e .title{position:absolute;left:10px;right:10px;top:208px;text-align:center;font-size:14px;letter-spacing:2px;color:#9BBC0F}
+.e .sub{position:absolute;left:14px;right:14px;top:234px;text-align:center;font-size:11px;line-height:1.6;color:#8BAC0F;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.e .hint{position:absolute;left:10px;right:10px;bottom:12px;text-align:center;font-size:10px;color:#306230;letter-spacing:2px}
+.e .qr{position:absolute;left:50%;top:56px;margin-left:-64px;width:128px;height:128px;background:#9BBC0F;padding:8px}
+
+/* 通用二维码 */
+.qr{display:grid;grid-template-columns:repeat(21,1fr);grid-template-rows:repeat(21,1fr)}
+.qr i{background:transparent}
+.qr i.on{background:#111}
+.e .qr i.on,.c .qr i.on{background:#000}
+
+/* 说明区 */
+.notes{margin-top:20px;border-top:1px solid var(--line);padding-top:28px}
+.notes h3{font-size:17px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:600;color:#C9D3DF}
+td{color:#AEB9C6}
+.notes p{color:var(--sub);font-size:13px;margin-top:14px;max-width:1000px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>小智 · 屏幕 GUI 设计方案</h1>
+  <p>全部按真实硬件规格绘制：240×320 / ST7789 SPI / RGB565 / LVGL v9。字体只用项目里已存在的 14px 普黑全字库、16px UI 子集与 32/64px emoji 字体，没有引入任何"设计上好看但烧不进 Flash"的东西。</p>
+  <div class="spec">
+    <b>分辨率 240×320</b><b>LVGL v9</b><b>中文 14px / 16px</b><b>Emoji 32 / 64px</b><b>双缓冲 240×10 行</b><b>内部 RAM 紧张</b>
+  </div>
+  <div class="toolbar">
+    <span>缩放预览</span>
+    <button class="on" data-z="1">100%</button>
+    <button data-z="1.5">150%</button>
+    <button data-z="2">200%</button>
+  </div>
+</header>
+<div id="app"></div>
+
+<div class="notes">
+  <h3>方案对比与落地难度</h3>
+  <table>
+    <tr><th style="width:130px">方案</th><th style="width:210px">气质</th><th>LVGL 实现要点</th><th style="width:110px">难度</th><th style="width:120px">Flash 增量</th></tr>
+    <tr><td>A 光环</td><td>科技 / 精致，最贴近你现在那版的升级</td><td>环形渐变用 <code>lv_obj</code> + <code>bg_grad</code> 角度渐变或 <code>lv_arc</code> 描边；涟漪用两个 <code>lv_obj</code> 缩放动画；声波用 12 个 <code>lv_bar</code> 或直接自绘 canvas</td><td>中</td><td>约 0</td></tr>
+    <tr><td>B 暖纸</td><td>家居 / 亲和，像个桌面摆件</td><td>几乎全是矩形+圆角+纯色阴影，LVGL 原生支持；表情底盘用一个渐变圆；按钮是纯色胶囊</td><td>低</td><td>约 0</td></tr>
+    <tr><td>C 霓虹</td><td>极客 / 硬核，调试感拉满</td><td>网格背景建议预渲染成一张 240×320 的 RGB565 图片（115KB，可放 PSRAM 或 Flash 分区）；发光效果靠 <code>shadow</code> + <code>shadow_spread</code></td><td>中高</td><td>网格图 115KB</td></tr>
+    <tr><td>D 极简黑白</td><td>克制 / 设计感，信息层级最清楚</td><td>只有黑白灰 + 一个红点，纯 <code>lv_label</code> 就能做；28px 大字需要额外生成一套 28px 字体子集（只含常用字，约 20–30KB）</td><td>低</td><td>字体 20–30KB</td></tr>
+    <tr><td>E 像素复古</td><td>玩心 / 极客玩具，辨识度最高</td><td>8×8 像素脸用 64 个小 <code>lv_obj</code> 太浪费，应改成 4 张预渲染 <code>lv_image</code>（每张 128×128 单色，约 2KB）；中文仍用 14px 普黑</td><td>中</td><td>约 8KB</td></tr>
+  </table>
+  <p>共同建议：无论选哪套，都把「状态胶囊 / 表情 / 主文案 / 副文案 / 底部提示」抽成一套统一的 <code>ui_set_state()</code> 接口，替换掉现在分散的 <code>show_string / show_tip / show_emoji</code> 三个函数——现在 STT 文本和 TTS 字幕抢同一个 <code>text_label</code>，激活码那种多行文本也会把布局撑歪。</p>
+  <p>另外现有 <code>font_ui_16_4</code> 只包含约 300 个汉字子集，动态文案一旦出现子集外的字就会变成方块。正式方案里建议主文案统一走 14px 全字库，16px 只用于固定 UI 词条。</p>
+</div>
+</div>
+
+<script>
+/* ---------- 二维码占位 ---------- */
+const QR = (()=>{
+  const n=21; let s='';
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+    const inF=(i<7&&j<7)||(i<7&&j>=n-7)||(i>=n-7&&j<7);
+    let on;
+    if(inF){
+      const r=i<7?i:i-(n-7), c=j<7?j:j-(n-7);
+      on=(r===0||r===6||c===0||c===6)||(r>=2&&r<=4&&c>=2&&c<=4);
+    } else on=((i*37+j*17+(i*j)%7)%3===0);
+    s+='<i class="'+(on?'on':'')+'"></i>';
+  }
+  return '<div class="qr">'+s+'</div>';
+})();
+
+/* ---------- 声波条 ---------- */
+function bars(n,cls){
+  let s='<div class="wave">';
+  for(let i=0;i<n;i++){
+    const d=(i*0.13).toFixed(2), h=6+((i*7)%11);
+    s+='<i style="animation-delay:'+d+'s;--h:'+h+'px"></i>';
+  }
+  return s+'</div>';
+}
+function neonBars(n){
+  let s='<div class="wave">';
+  for(let i=0;i<n;i++) s+='<i style="animation-delay:'+(i*0.07).toFixed(2)+'s"></i>';
+  return s+'</div>';
+}
+
+/* ---------- 像素脸 ---------- */
+const FACES={
+  neutral:["..XXXX..",".X....X.","X.X..X.X","X......X","X......X","X.XXXX.X",".X....X.","..XXXX.."],
+  listen:["..XXXX..",".X....X.","X.X..X.X","X.X..X.X","X......X","X..XX..X",".X....X.","..XXXX.."],
+  happy:["..XXXX..",".X....X.","X.X..X.X","X......X","X.X..X.X","X..XX..X",".X....X.","..XXXX.."]
+};
+function pxFace(k){
+  let s='<div class="px">';
+  FACES[k].forEach(r=>{for(const ch of r) s+='<i class="'+(ch==='X'?'on':'')+'"></i>';});
+  return s+'</div>';
+}
+
+/* ---------- 各方案渲染 ---------- */
+const SCHEMES=[
+{
+  key:'A', name:'光环 Halo', tag:'推荐',
+  desc:'在你现有深蓝渐变的基础上做减法：把"卡片+描边"的堆叠换成一枚会呼吸的发光环。环的颜色即状态——青色待机、蓝色聆听、紫色回答，一眼可读。文字区留白充足，STT/TTS 长句不会撑破布局。',
+  tags:['气质：科技 / 精致','动画：环旋转 + 涟漪 + 声波','全是矢量绘制，无需图片资源'],
+  warn:'旋转动画持续重绘，240×10 行缓冲下帧率约 20–30fps，可接受',
+  render:{
+    idle:'<div class="top"><div class="pill"><span class="dot"></span>已连接</div><div class="ico">WiFi ▂▄▆</div></div>'
+        +'<div class="ripple"></div><div class="ripple r2"></div>'
+        +'<div class="halo"><div class="halo-in">😶</div></div>'
+        +'<div class="txt"><div class="title">你好，我是小智</div><div class="sub">说「你好小智」唤醒我</div></div>'
+        +bars(12)+'<div class="hint">长按背键重新配网</div>',
+    listen:'<div class="top"><div class="pill"><span class="dot"></span>聆听中</div><div class="ico">WiFi ▂▄▆</div></div>'
+        +'<div class="ripple"></div><div class="ripple r2"></div>'
+        +'<div class="halo"><div class="halo-in">😮</div></div>'
+        +'<div class="txt"><div class="title">我在听…</div><div class="sub">说完停顿一下就结束</div></div>'
+        +bars(12)+'<div class="hint">轻按正面键可打断</div>',
+    talk:'<div class="top"><div class="pill"><span class="dot"></span>回答中</div><div class="ico">WiFi ▂▄▆</div></div>'
+        +'<div class="ripple"></div><div class="ripple r2"></div>'
+        +'<div class="halo"><div class="halo-in">😄</div></div>'
+        +'<div class="txt"><div class="title">今天天气不错，适合出门走走～</div><div class="sub">小智 · 正在说话</div></div>'
+        +bars(12)+'<div class="hint">轻按正面键可打断</div>',
+    setup:'<div class="top"><div class="pill"><span class="dot"></span>配网模式</div><div class="ico">AP</div></div>'
+        +QR
+        +'<div class="txt" style="top:210px"><div class="title">扫码连接 WiFi</div><div class="sub">手机连上热点后，用浏览器扫描上方二维码</div></div>'
+        +'<div class="hint">长按背键可重新配网</div>'
+  },
+  cls:{idle:'a idle',listen:'a listen',talk:'a talk',setup:'a'}
+},
+{
+  key:'B', name:'暖纸 Warm Paper', tag:'',
+  desc:'把它当成一件放在桌面/床头的小家电，而不是一块开发板。米色底 + 白色圆角卡片 + 陶土色按钮，阴影柔和。中文可读性最好，14px 普黑在浅底上比深底更清晰。',
+  tags:['气质：家居 / 亲和','几乎零动画，功耗最低','纯矩形+圆角，LVGL 原生支持'],
+  warn:'浅色背景在 SPI 屏上大面积刷白，功耗略高于深色方案',
+  render:{
+    idle:'<div class="top"><div class="pill"><span class="dot"></span>已连接</div><div class="ico">14:30</div></div>'
+        +'<div class="card"><div class="face">🙂</div><div class="title">下午好，小李</div><div class="sub">今天想聊点什么？</div></div>'
+        +'<div class="btn">按住说话</div>',
+    listen:'<div class="top"><div class="pill"><span class="dot"></span>聆听中</div><div class="ico">14:30</div></div>'
+        +'<div class="card"><div class="face">😮</div><div class="title">我在听…</div><div class="sub">说完停顿一下就结束</div></div>'
+        +'<div class="btn">正在聆听</div>',
+    talk:'<div class="top"><div class="pill"><span class="dot"></span>回答中</div><div class="ico">14:30</div></div>'
+        +'<div class="card"><div class="face">😄</div><div class="title">今天天气不错，适合出门走走～</div><div class="sub">小智 · 正在说话</div></div>'
+        +'<div class="btn">轻按打断</div>',
+    setup:'<div class="top"><div class="pill"><span class="dot"></span>配网模式</div><div class="ico">AP</div></div>'
+        +QR+'<div class="title" style="position:absolute;left:20px;right:20px;top:212px;text-align:center;font-size:15px;font-weight:600">扫码连接 WiFi</div>'
+        +'<div class="sub" style="position:absolute;left:24px;right:24px;top:238px;text-align:center;font-size:12px;color:#9A8C7C;line-height:1.5">手机连上热点后<br>用浏览器扫描二维码</div>'
+        +'<div class="btn" style="bottom:14px">长按背键重配</div>'
+  },
+  cls:{idle:'b idle',listen:'b listen',talk:'b talk',setup:'b'}
+},
+{
+  key:'C', name:'霓虹 Neon Terminal', tag:'',
+  desc:'把它伪装成一台终端设备：网格底、青色取景框、洋红色左边线字幕。适合你这种天天看串口日志的人——状态、音频流、文本都有明确的"字段"位置，调试时一眼能看出卡在哪一步。',
+  tags:['气质：极客 / 硬核','状态用文字标签直接写出来','等宽字体 + 网格，秩序感强'],
+  warn:'网格背景需预渲染成 240×320 图片（约 115KB RGB565），建议放 PSRAM',
+  render:{
+    idle:'<div class="top"><span>[ LINK: OK ]</span><span>BAT 87%</span></div>'
+        +'<div class="box"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b><div class="face">😶</div></div>'
+        +'<div class="tag">READY</div><div class="msg">等待唤醒词「你好小智」</div>'
+        +neonBars(24)+'<div class="hint">&gt; AWAITING INPUT_</div>',
+    listen:'<div class="top"><span>[ LINK: OK ]</span><span>BAT 87%</span></div>'
+        +'<div class="box"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b><div class="face">😮</div></div>'
+        +'<div class="tag">LISTENING</div><div class="msg">正在采集音频…</div>'
+        +neonBars(24)+'<div class="hint">&gt; REC ●</div>',
+    talk:'<div class="top"><span>[ LINK: OK ]</span><span>BAT 87%</span></div>'
+        +'<div class="box"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b><div class="face">😄</div></div>'
+        +'<div class="tag">STREAM</div><div class="msg">今天天气不错，适合出门走走～</div>'
+        +neonBars(24)+'<div class="hint">&gt; TTS PLAYING_</div>',
+    setup:'<div class="top"><span>[ AP MODE ]</span><span>BAT 87%</span></div>'
+        +QR+'<div class="tag">PROVISION</div><div class="msg">手机连接热点后扫码配网</div>'
+        +'<div class="hint">&gt; WAITING FOR SCAN_</div>'
+  },
+  cls:{idle:'c idle',listen:'c listen',talk:'c talk',setup:'c'}
+},
+{
+  key:'D', name:'极简黑白 Swiss Mono', tag:'',
+  desc:'最"设计师"的一套：白底、黑字、一条粗分割线、一个红点。大字号主文案直接承担信息表达，表情缩到左下角做辅助。层级最清楚，但需要额外生成一套 28px 的常用字子集。',
+  tags:['气质：克制 / 设计感','信息层级最清晰','纯 label 实现，零图片'],
+  warn:'28px 大字需新生成字体子集（常用 300 字约 20–30KB Flash）',
+  render:{
+    idle:'<div class="top"><span>XIAOZHI / 01</span><span>ONLINE</span></div><div class="rule"></div>'
+        +'<div class="big">你好，<br>我在待命<span class="red">。</span></div>'
+        +'<div class="face">🙂</div><div class="sub">说「你好小智」<br>即可唤醒</div>'
+        +'<div class="meta"><span>STANDBY</span><span>WiFi ✓</span></div>',
+    listen:'<div class="top"><span>XIAOZHI / 01</span><span>LISTENING</span></div><div class="rule"></div>'
+        +'<div class="big">正在<br>聆听<span class="red">…</span></div>'
+        +'<div class="face">😮</div><div class="sub">说完停顿一下<br>就会自动结束</div>'
+        +'<div class="meta"><span>REC ●</span><span>WiFi ✓</span></div>',
+    talk:'<div class="top"><span>XIAOZHI / 01</span><span>SPEAKING</span></div><div class="rule"></div>'
+        +'<div class="big">今天<br>天气不错<span class="red">。</span></div>'
+        +'<div class="face">😄</div><div class="sub">适合出门走走～<br>小智 · 正在说话</div>'
+        +'<div class="meta"><span>TTS ▶</span><span>WiFi ✓</span></div>',
+    setup:'<div class="top"><span>XIAOZHI / 01</span><span>AP MODE</span></div><div class="rule"></div>'
+        +'<div class="big">扫码<br>配网<span class="red">。</span></div>'
+        +QR+'<div class="sub" style="left:116px">手机连上热点后<br>用浏览器扫描左侧二维码</div>'
+        +'<div class="meta"><span>PROVISION</span><span>长按背键重配</span></div>'
+  },
+  cls:{idle:'d idle',listen:'d listen',talk:'d talk',setup:'d'}
+},
+{
+  key:'E', name:'像素复古 Pixel Retro', tag:'',
+  desc:'GameBoy 四阶绿 + 8×8 像素脸。辨识度最高、最有玩心，放在桌面上像个玩具而不是开发板。像素脸建议预渲染成 4 张单色图，中文仍然用 14px 普黑，不要硬上像素中文字库（那才是真的烧 Flash）。',
+  tags:['气质：玩心 / 极客玩具','辨识度最高','像素脸预渲染成图片，运行时零开销'],
+  warn:'像素脸请用 lv_image 预渲染，别用 64 个 lv_obj 拼，会吃掉 RAM',
+  render:{
+    idle:'<div class="top"><span>XIAOZHI</span><span>WIFI OK</span></div>'
+        +'<div class="frame"></div>'+pxFace('neutral')
+        +'<div class="title">HI, XIAOZHI</div><div class="sub">说「你好小智」唤醒我</div>'
+        +'<div class="hint">HOLD BACK TO RESET</div>',
+    listen:'<div class="top"><span>XIAOZHI</span><span>REC</span></div>'
+        +'<div class="frame"></div>'+pxFace('listen')
+        +'<div class="title">LISTENING...</div><div class="sub">正在采集音频</div>'
+        +'<div class="hint">TAP FRONT TO STOP</div>',
+    talk:'<div class="top"><span>XIAOZHI</span><span>TTS</span></div>'
+        +'<div class="frame"></div>'+pxFace('happy')
+        +'<div class="title">SPEAKING</div><div class="sub">今天天气不错，适合出门走走～</div>'
+        +'<div class="hint">TAP FRONT TO STOP</div>',
+    setup:'<div class="top"><span>XIAOZHI</span><span>AP MODE</span></div>'
+        +QR
+        +'<div class="title">SCAN TO WIFI</div><div class="sub">手机连上热点后扫码配网</div>'
+        +'<div class="hint">HOLD BACK TO RESET</div>'
+  },
+  cls:{idle:'e idle',listen:'e listen',talk:'e talk',setup:'e'}
+}];
+
+const CAPS={idle:'① 待机 · 已连接',listen:'② 聆听中',talk:'③ 对话中（STT/TTS + 表情）',setup:'④ 配网二维码'};
+const STATES=['idle','listen','talk','setup'];
+
+document.getElementById('app').innerHTML = SCHEMES.map(s=>{
+  const screens = STATES.map(st=>
+    '<div class="device"><div class="bezel"><div class="screen '+s.cls[st]+'">'+s.render[st]+'</div></div>'
+    +'<span class="cap">'+CAPS[st]+'</span></div>').join('');
+  return '<section class="scheme">'
+    +'<div class="scheme-head"><h2>'+s.key+' · '+s.name+'</h2>'+(s.tag?'<span class="key">'+s.tag+'</span>':'')+'</div>'
+    +'<p class="scheme-desc">'+s.desc+'</p>'
+    +'<div class="tags">'+s.tags.map(t=>'<i>'+t+'</i>').join('')+(s.warn?'<i class="warn">⚠ '+s.warn+'</i>':'')+'</div>'
+    +'<div class="screens">'+screens+'</div></section>';
+}).join('');
+
+/* 缩放 */
+document.querySelectorAll('.toolbar button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.toolbar button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.documentElement.style.setProperty('--zoom', b.dataset.z);
+  };
+});
+</script>
+</body>
+</html>

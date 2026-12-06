@@ -19,7 +19,6 @@
 /*====================================定义命令参数======================================*/
 #define EXAMPLE_LCD_CMD_BITS 8
 #define EXAMPLE_LCD_PARAM_BITS 8
-
 #define PARALLEL_LINES 16
 /*===================================定义图片参数======================================*/
 extern const uint8_t image_jpg_start[] asm("_binary_image_jpg_start");
@@ -78,7 +77,6 @@ void boorbell_lcd_fill(uint16_t color)
         xSemaphoreTake(s_trans_done_sem, portMAX_DELAY);
     }
 }
-
 // 初始化LCD
 void boorbell_lcd_tjpgd_init(void)
 {

@@ -14,6 +14,7 @@
 #include <wifi_provisioning/manager.h>
 #include <wifi_provisioning/scheme_ble.h>
 #include "qrcode.h"
+#include "display/xiaozhi_display.h"
 void xiaozhi_wifi_init(void);
 bool xiaozhi_wifi_wait_connected(uint32_t timeout_ms);
-void xioazhi_wifi_reset(void);
+void xiaozhi_wifi_reset(void);
